@@ -6,11 +6,8 @@ on:
   workflow_run:
     workflows: [Release GUI]
     types: [completed]
-  # manual deploy, dispatched from master for urgent fixes; the daily refresh keeps it until the next release
+  # manual deploy, dispatched from master for urgent fixes
   workflow_dispatch:
-  schedule:
-    # Refresh the download stats daily, from the latest release or a later manual deploy
-    - cron: "17 5 * * *"
 
 permissions:
   contents: read
@@ -28,27 +25,15 @@ jobs:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release')
     runs-on: ubuntu-latest
     steps:
-      # scheduled and release runs build the latest release, not master; an empty
-      # ref would make checkout fall back to master, so a failed lookup stops the run.
-      # A scheduled run keeps a manual deploy instead: the commit the live site was built
-      # from (build-sha.txt), when it already includes the latest release. The deployment
-      # record can't tell, as it holds the workflow's sha, not the one built.
+      # release runs build the latest release; an empty ref would make checkout fall back to master,
+      # so a failed lookup stops the run.
       - id: latest
         if: github.event_name != 'workflow_dispatch'
         working-directory: .
         run: |
           tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
           test -n "$tag"
-          ref=$tag
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            url=$(gh api "repos/$GITHUB_REPOSITORY/pages" -q .html_url || true)
-            sha=$(curl -fsSL "${url%/}/build-sha.txt" | tr -d '[:space:]' || true)
-            if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-              status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$tag...$sha" -q .status || true)
-              if [ "$status" = ahead ] || [ "$status" = identical ]; then ref=$sha; fi
-            fi
-          fi
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "ref=$tag" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -69,9 +54,6 @@ jobs:
       - run: make check/website
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # what the next scheduled run reads to tell a manual deploy from a release
-      - run: git rev-parse HEAD > website/dist/build-sha.txt
 
       - uses: actions/upload-pages-artifact@v5
         with:
