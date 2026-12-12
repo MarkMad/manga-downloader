@@ -150,7 +150,7 @@ jobs:
           }
           commit() {
             base64 -w0 README.md > readme.b64
-            jq -n --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" \\
+            jq -n --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" \
               --arg oid "$(git rev-parse HEAD)" --rawfile contents readme.b64 '{
                 query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
                 variables: { input: {
