@@ -155,7 +155,7 @@ jobs:
                 query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
                 variables: { input: {
                   branch: { repositoryNameWithOwner: $repo, branchName: $branch },
-                  message: { headline: "docs(readme): update sites'"'"'"' last verified dates [skip ci]" },
+                  message: { headline: "docs(readme): update sites'"'"' last verified dates [skip ci]" },
                   expectedHeadOid: $oid,
                   fileChanges: { additions: [{ path: "README.md", contents: $contents }] }
                 } }
